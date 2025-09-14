@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema SESP - Gestão Completa</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --primary-color: #2c3e50;
+      --secondary-color: #3498db;
+      --success-color: #27ae60;
+      --warning-color: #f39c12;
+      --info-color: #3498db;
+    }
+    
+    body {background-color:#f8f9fa;font-family:'Segoe UI',sans-serif;}
+    .navbar{background:var(--primary-color);} 
+    .sidebar{background:var(--primary-color);color:white;height:calc(100vh - 56px);position:sticky;top:56px;overflow-y:auto;}
+    .sidebar .nav-link{color:rgba(255,255,255,.85);transition:all 0.3s;} 
+    .sidebar .nav-link:hover{background:rgba(255,255,255,.1);}
+    .sidebar .nav-link.active{background:var(--secondary-color);color:white;}
+    .card{border-radius:10px;box-shadow:0 3px 6px rgba(0,0,0,.1);transition:transform 0.3s;} 
+    .card:hover{transform:translateY(-5px);}
+    .card-header{background:var(--primary-color);color:white;}
+    .filter-section{background:white;padding:1rem;border-radius:10px;box-shadow:0 2px 4px rgba(0,0,0,.05);margin-bottom:1rem;}
+    .table th{background:var(--primary-color);color:white;} 
+    .badge-status{padding:5px 10px;border-radius:20px;font-size:0.85rem;} 
+    .badge-pendente{background:var(--warning-color);} 
+    .badge-concluido{background:var(--success-color);} 
+    .badge-andamento{background:var(--info-color);}
+    .btn-action{width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;}
+    .stats-card:hover .card-body{background:rgba(52, 152, 219, 0.1);}
+    #calendar {max-width: 100%;margin: 0 auto;}
+    .fc-event {cursor: pointer;}
+    .login-container {height: 100vh;display: flex;align-items: center;justify-content: center;background-color: var(--primary-color);}
+    .login-form {background: white;padding: 2rem;border-radius: 10px;box-shadow: 0 5px 15px rgba(0,0,0,0.2);width: 100%;max-width: 400px;}
+    .modal-content {border-radius: 10px;overflow: hidden;}
+    .section-title {border-bottom: 2px solid var(--primary-color);padding-bottom: 0.5rem;margin-bottom: 1.5rem;}
+    .btn-group-sm > .btn, .btn-sm {padding: 0.25rem 0.5rem;font-size: 0.875rem;}
+    .equipamento-badge {
+      display: inline-block;
+      padding: 0.35em 0.65em;
+      font-size: 0.75em;
+      font-weight: 700;
+      line-height: 1;
+      color: #fff;
+      text-align: center;
+      white-space: nowrap;
+      vertical-align: baseline;
+      border-radius: 0.25rem;
+      background-color: #6c757d;
+    }
+    .anexo-thumbnail {
+      width: 100px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 5px;
+      margin-right: 10px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: transform 0.3s;
+    }
+    .anexo-thumbnail:hover {
+      transform: scale(1.05);
+    }
+    .image-modal .modal-dialog {
+      max-width: 90%;
+    }
+    .calendar-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+    .calendar-view-buttons {
+      display: flex;
+      gap: 5px;
+    }
+    @media print {
+      body * {visibility: hidden;}
+      #os-print, #os-print * {visibility: visible;}
+      #os-print {position: absolute;left: 0;top: 0;width: 100%;background: white;padding: 20px;z-index: 9999;}
+      .no-print {display: none !important;}
+    }
+    .relatorio-card {
+      transition: all 0.3s;
+    }
+    .relatorio-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+  <!-- Tela de Login (inicialmente visível) -->
+  <div id="loginScreen" class="login-container">
+    <div class="login-form">
+      <div class="text-center mb-4">
+        <i class="fas fa-hard-hat fa-3x text-primary mb-2"></i>
+        <h3>SESP Palhoça</h3>
+        <p class="text-muted">Sistema de Gestão de Serviços Públicos</p>
+      </div>
+      <form id="loginForm">
+        <div class="mb-3">
+          <label for="username" class="form-label">Usuário</label>
+          <input type="text" class="form-control" id="username" required>
+        </div>
+        <div class="mb-3">
+          <label for="password" class="form-label">Senha</label>
+          <input type="password" class="form-control" id="password" required>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Entrar</button>
+      </form>
+      <div class="text-center mt-3">
+        <small class="text-muted">Use admin/admin para demonstrar</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sistema Principal (inicialmente oculto) -->
+  <div id="appScreen" class="d-none">
+    <nav class="navbar navbar-expand-lg navbar-dark">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="#"><i class="fas fa-hard-hat me-2"></i>SESP Palhoça</a>
+        <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbarNav"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item"><a class="nav-link" href="#"><i class="fas fa-user me-1"></i> <span id="userName">Admin</span></a></li>
+            <li class="nav-item"><a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#configModal"><i class="fas fa-cog me-1"></i> Configurações</a></li>
+            <li class="nav-item"><a class="nav-link" href="#" id="logoutBtn"><i class="fas fa-sign-out-alt me-1"></i> Sair</a></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container-fluid">
+      <div class="row">
+        <!-- Sidebar -->
+        <aside class="col-md-2 sidebar p-0">
+          <div class="p-3">
+            <ul class="nav nav-pills flex-column">
+              <li><a href="#dashboard" class="nav-link active" onclick="showSection('dashboard')"><i class="fas fa-chart-line me-2"></i>Dashboard</a></li>
+              <li><a href="#demandas" class="nav-link" onclick="showSection('demandas')"><i class="fas fa-list me-2"></i>Demandas</a></li>
+              <li><a href="#novaDemanda" class="nav-link" onclick="showSection('novaDemanda')"><i class="fas fa-plus me-2"></i>Nova Demanda</a></li>
+              <li><a href="#agenda" class="nav-link" onclick="showSection('agenda')"><i class="fas fa-calendar me-2"></i>Agenda</a></li>
+              <li><a href="#execucao" class="nav-link" onclick="showSection('execucao')"><i class="fas fa-clock me-2"></i>Execução Diária</a></li>
+              <li><a href="#relatorios" class="nav-link" onclick="showSection('relatorios')"><i class="fas fa-chart-bar me-2"></i>Relatórios</a></li>
+              <li><a href="#frotas" class="nav-link" onclick="showSection('frotas')"><i class="fas fa-truck me-2"></i>Frotas</a></li>
+              <li><a href="#vereadores" class="nav-link" onclick="showSection('vereadores')"><i class="fas fa-users me-2"></i>Vereadores</a></li>
+              <li><a href="#coordenadores" class="nav-link" onclick="showSection('coordenadores')"><i class="fas fa-user-tie me-2"></i>Coordenadores</a></li>
+            </ul>
+          </div>
+        </aside>
+
+        <!-- Conteúdo Principal -->
+        <main class="col-md-10 ms-sm-auto px-4 py-3">
+          <!-- Dashboard -->
+          <section id="dashboard" class="content-section">
+            <h2 class="h4 mb-3 section-title">Dashboard</h2>
+            <div class="row mb-4">
+              <div class="col-md-3"><div class="card stats-card"><div class="card-body text-center"><h6>Total</h6><div class="fs-3 fw-bold text-primary" id="kpi-total">0</div></div></div></div>
+              <div class="col-md-3"><div class="card stats-card"><div class="card-body text-center"><h6>Pendentes</h6><div class="fs-3 fw-bold text-warning" id="kpi-pendentes">0</div></div></div></div>
+              <div class="col-md-3"><div class="card stats-card"><div class="card-body text-center"><h6>Em Andamento</h6><div class="fs-3 fw-bold text-info" id="kpi-andamento">0</div></div></div></div>
+              <div class="col-md-3"><div class="card stats-card"><div class="card-body text-center"><h6>Concluídos</h6><div class="fs-3 fw-bold text-success" id="kpi-finalizados">0</div></div></div></div>
+            </div>
+            
+            <div class="row">
+              <div class="col-md-6">
+                <div class="card">
+                  <div class="card-header">Demandas por Prioridade</div>
+                  <div class="card-body">
+                    <canvas id="chartPrioridade"></canvas>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="card">
+                  <div class="card-header">Demandas por Status</div>
+                  <div class="card-body">
+                    <canvas id="chartStatus"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Demandas -->
+          <section id="demandas" class="content-section d-none">
+            <h2 class="h4 mb-3 section-title">Demandas</h2>
+            <div class="filter-section">
+              <div class="row g-3">
+                <div class="col-md-2"><label>Status</label><select class="form-select" id="filterStatus"><option value="">Todos</option><option value="Pendente">Pendente</option><option value="Andamento">Em Andamento</option><option value="Concluído">Concluído</option></select></div>
+                <div class="col-md-2"><label>Tipo</label><select class="form-select" id="filterTipo"><option value="">Todos</option><option value="Manutenção">Manutenção</option><option value="Reparo">Reparo</option><option value="Instalação">Instalação</option><option value="Limpeza">Limpeza</option></select></div>
+                <div class="col-md-2"><label>Bairro</label><select class="form-select" id="filterBairro"><option value="">Todos</option><option value="Centro">Centro</option><option value="Ponte do Imaruim">Ponte do Imaruim</option><option value="Jardim Eldorado">Jardim Eldorado</option><option value="Passa Vinte">Passa Vinte</option></select></div>
+                <div class="col-md-2"><label>Vereador</label><select class="form-select" id="filterVereador"><option value="">Todos</option><option value="João Silva">João Silva</option><option value="Maria Santos">Maria Santos</option><option value="Pedro Alves">Pedro Alves</option></select></div>
+                <div class="col-md-2"><label>Equipe</label><select class="form-select" id="filterEquipe"><option value="">Todos</option><option value="Equipe 1">Equipe 1</option><option value="Equipe 2">Equipe 2</option><option value="Equipe 3">Equipe 3</option></select></div>
+                <div class="col-md-2"><label>Coordenador</label><select class="form-select" id="filterCoordenador"><option value="">Todos</option><option value="Carlos Souza">Carlos Souza</option><option value="Ana Costa">Ana Costa</option><option value="Marcos Oliveira">Marcos Oliveira</option></select></div>
+              </div>
+              <div class="row mt-3">
+                <div class="col-12 text-end">
+                  <button class="btn btn-primary" onclick="applyFilters()">Aplicar Filtros</button>
+                  <button class="btn btn-secondary" onclick="clearFilters()">Limpar Filtros</button>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Lista de Demandas</span>
+                <button class="btn btn-sm btn-success" onclick="showSection('novaDemanda')"><i class="fas fa-plus me-1"></i> Nova Demanda</button>
+              </div>
+              <div class="card-body table-responsive">
+                <table class="table table-striped table-hover">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Data</th>
+                      <th>Tipo</th>
+                      <th>Bairro</th>
+                      <th>Descrição</th>
+                      <th>Equipe</th>
+                      <th>Equipamento</th>
+                      <th>Status</th>
+                      <th>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="demandasTableBody">
+                    <tr><td colspan="9" class="text-center">Carregando...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- Nova Demanda -->
+          <section id="novaDemanda" class="content-section d-none">
+            <h2 class="h4 mb-3 section-title">Cadastrar Nova Demanda</h2>
+            <div class="card">
+              <div class="card-body">
+                <form id="demandaForm" class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label">Solicitante</label>
+                    <input type="text" class="form-control" id="solicitante" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Bairro</label>
+                    <select class="form-select" id="bairro" required>
+                      <option value="">Selecione o bairro</option>
+                      <option value="Centro">Centro</option>
+                      <option value="Ponte do Imaruim">Ponte do Imaruim</option>
+                      <option value="Jardim Eldorado">Jardim Eldorado</option>
+                      <option value="Passa Vinte">Passa Vinte</option>
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label">Descrição</label>
+                    <textarea class="form-control" id="descricao" rows="3" required></textarea>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Tipo</label>
+                    <select class="form-select" id="tipo" required>
+                      <option value="">Selecione o tipo</option>
+                      <option value="Manutenção">Manutenção</option>
+                      <option value="Reparo">Reparo</option>
+                      <option value="Instalação">Instalação</option>
+                      <option value="Limpeza">Limpeza</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Prioridade</label>
+                    <select class="form-select" id="prioridade" required>
+                      <option value="">Selecione a prioridade</option>
+                      <option value="Baixa">Baixa</option>
+                      <option value="Média">Média</option>
+                      <option value="Alta">Alta</option>
+                      <option value="Urgente">Urgente</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Vereador</label>
+                    <select class="form-select" id="vereador">
+                      <option value="">Nenhum</option>
+                      <option value="João Silva">João Silva</option>
+                      <option value="Maria Santos">Maria Santos</option>
+                      <option value="Pedro Alves">Pedro Alves</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Coordenador</label>
+                    <select class="form-select" id="coordenador" required>
+                      <option value="">Selecione o coordenador</option>
+                      <option value="Carlos Souza">Carlos Souza</option>
+                      <option value="Ana Costa">Ana Costa</option>
+                      <option value="Marcos Oliveira">Marcos Oliveira</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Equipe</label>
+                    <select class="form-select" id="equipe" required>
+                      <option value="">Selecione a equipe</option>
+                      <option value="Equipe 1">Equipe 1</option>
+                      <option value="Equipe 2">Equipe 2</option>
+                      <option value="Equipe 3">Equipe 3</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Equipamento Utilizado</label>
+                    <select class="form-select" id="equipamento">
+                      <option value="">Nenhum</option>
+                      <option value="Retroescavadeira">Retroescavadeira</option>
+                      <option value="Mini Escavadeira">Mini Escavadeira</option>
+                      <option value="Caminhão Truck">Caminhão Truck</option>
+                      <option value="Caminhão Prancha">Caminhão Prancha</option>
+                      <option value="Caminhão Toco">Caminhão Toco</option>
+                      <option value="Caminhão Baú">Caminhão Baú</option>
+                      <option value="Caminhão de Carroceria">Caminhão de Carroceria</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Data de Execução</label>
+                    <input type="date" class="form-control" id="dataExecucao">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Anexos (Fotos)</label>
+                    <input type="file" class="form-control" id="anexos" multiple accept="image/*">
+                  </div>
+                  <div class="col-12" id="preview-container" style="display: none;">
+                    <label class="form-label">Pré-visualização das Imagens</label>
+                    <div class="d-flex flex-wrap" id="image-preview"></div>
+                  </div>
+                  <div class="col-12 text-end">
+                    <button type="button" class="btn btn-secondary" onclick="showSection('demandas')">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Demanda</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </section>
+
+          <!-- Agenda -->
+          <section id="agenda" class="content-section d-none">
+            <h2 class="h4 mb-3 section-title">Agenda</h2>
+            <div class="card">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Calendário de Atividades</span>
+                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#eventModal"><i class="fas fa-plus me-1"></i> Novo Evento</button>
+              </div>
+              <div class="card-body">
+                <div class="calendar-toolbar">
+                  <h5 id="calendar-title">Calendário</h5>
+                  <div class="calendar-view-buttons">
+                    <button class="btn btn-sm btn-outline-primary" onclick="changeView('dayGridMonth')">Mês</button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="changeView('timeGridWeek')">Semana</button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="changeView('timeGridDay')">Dia</button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="changeView('listWeek')">Lista</button>
+                  </div>
+                </div>
+                <div id="calendar"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Execução Diária -->
+          <section id="execucao" class="content-section d-none">
+            <h2 class="h4 mb-3 section-title">Execução Diária</h2>
+            <div class="card mb-4">
+              <div class="card-header">Demandas em Execução</div>
+              <div class="card-body">
+                <div class="table-responsive">
+                  <table class="table table-striped">
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Data</th>
+                        <th>Tipo</th>
+                        <th>Bairro</th>
+                        <th>Descrição</th>
+                        <th>Equipe</th>
+                        <th>Equipamento</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="execucaoTableBody">
+                      <tr><td colspan="9" class="text-center">Nenhuma demanda em execução</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            
+            <div class="card">
+              <div class="card-header">Registro de Atividades</div>
+              <div class="card-body">
+                <form id="execucaoForm" class="row g-3">
+                  <div class="col-md-3">
+                    <label class="form-label">Data</label>
+                    <input type="date" class="form-control" id="dataAtividade" required>
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label">Equipe</label>
+                    <select class="form-select" id="equipeExecucao" required>
+                      <option value="">Selecione a equipe</option>
+                      <option value="Equipe 1">Equipe 1</option>
+                      <option value="Equipe 2">Equipe 2</option>
+                      <option value="Equipe 3">Equipe 3</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Coordenador</label>
+                    <select class="form-select" id="coordenadorExecucao" required>
+                      <option value="">Selecione o coordenador</option>
+                      <option value="Carlos Souza">Carlos Souza</option>
+                      <option value="Ana Costa">Ana Costa</option>
+                      <option value="Marcos Oliveira">Marcos Oliveira</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Demanda</label>
+                    <select class="form-select" id="demandaExecucao" required>
+                      <option value="">Selecione a demanda</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Status</label>
+                    <select class="form-select" id="statusExecucao" required>
+                      <option value="Pendente">Pendente</option>
+                      <option value="Andamento">Em Andamento</option>
+                      <option value="Concluído">Concluído</option>
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label">Atividades Realizadas</label>
+                    <textarea class="form-control" id="atividades" rows="3" required></textarea>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label">Observações</label>
+                    <textarea class="form-control" id="observacoes" rows="2"></textarea>
+                  </div>
+                  <div class="col-12 text-end">
+                    <button type="submit" class="btn btn-primary">Registrar Atividade</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </section>
+
+          <!-- Relatórios -->
+          <section id="relatorios" class="content-section d-none">
+            <h2 class="h4 mb-3 section-title">Relatórios</h2>
+            <div class="filter-section">
+              <div class="row g-3">
+                <div class="col-md-3">
+                  <label>Período Inicial</label>
+                  <input type="date" class="form-control" id="dataInicio">
+                </div>
+                <div class="col-md-3">
+                  <label>Período Final</label>
+                  <input type="date" class="form-control" id="dataFim">
+                </div>
+                <div class="col-md-3">
+                  <label>Tipo de Relatório</label>
+                  <select class="form-select" id="tipoRelatorio" onchange="mudarTipoRelatorio()">
+                    <option value="geral">Geral</option>
+                    <option value="vereadores">Por Vereador</option>
+                    <option value="coordenadores">Por Coordenador</option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label id="labelFiltroRelatorio">Filtro</label>
+                  <select class="form-select" id="filtroRelatorio">
+                    <option value="todos">Todos</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row mt-3">
+                <div class="col-12 text-end">
+                  <button class="btn btn-primary" onclick="gerarRelatorio()">Gerar Relatório</button>
+                  <button class="btn btn-success" onclick="exportarRelatorio()"><i class="fas fa-file-export me-1"></i> Exportar</button>
+                </div>
+              </div>
+            </div>
+            
+            <div class="row mt-4" id="relatorioGeral">
+              <div class="col-md-6">
+                <div class="card relatorio-card">
+                  <div class="card-header">Demandas por Prioridade</div>
+                  <div class="card-body">
+                    <canvas id="relatorioPrioridade"></canvas>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="card relatorio-card">
+                  <div class="card-header">Demandas por Status</div>
+                  <div class="card-body">
+                    <canvas id="relatorioStatus"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="row mt-4" id="relatorioVereadores" style="display: none;">
+              <div class="col-12">
+                <div class="card relatorio-card">
+                  <div class="card-header">Demandas por Vereador</div>
+                  <div class="card-body">
+                    <canvas id="vereadorChart" height="100"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="row mt-4" id="relatorioCoordenadores" style="display: none;">
+              <div class="col-12">
+                <div class="card relatorio-card">
+                  <div class="card-header">Demandas por Coordenador</div>
+                  <div class="card-body">
+                    <canvas id="coordenadorChart" height="100"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="card mt-4">
+              <div class="card-header">Detalhes do Relatório</div>
+              <div class="card-body">
+                <div class="table-responsive">
+                  <table class="table table-striped">
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Data</th>
+                        <th>Tipo</th>
+                        <th>Bairro</th>
+                        <th>Descrição</th>
+                        <th>Status</th>
+                        <th>Vereador</th>
+                        <th>Coordenador</th>
+                      </tr>
+                    </thead>
+                    <tbody id="relatorioTableBody">
+                      <tr><td colspan="8" class="text-center">Selecione os filtros e gere o relatório</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Frotas -->
+          <section id="frotas" class="content-section d-none">
+            <h2 class="h4 mb-3 section-title">Gestão de Frota</h2>
+            <div class="card mb-4">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Veículos</span>
+                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#veiculoModal"><i class="fas fa-plus me-1"></i> Novo Veículo</button>
+              </div>
+              <div class="card-body">
+                <div class="table-responsive">
+                  <table class="table table-striped">
+                    <thead>
+                      <tr>
+                        <th>Placa</th>
+                        <th>Modelo</th>
+                        <th>Tipo</th>
+                        <th>Status</th>
+                        <th>Última Manutenção</th>
+                        <th>Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="frotaTableBody">
+                      <tr><td colspan="6" class="text-center">Carregando...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            
+            <div class="card">
+              <div class="card-header">Manutenções Programadas</div>
+              <div class="card-body">
+                <div class="table-responsive">
+                  <table class="table table-striped">
+                    <thead>
+                      <tr>
+                        <th>Veículo</th>
+                        <th>Data</th>
+                        <th>Tipo</th>
+                        <th>Descricão</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="manutencaoTableBody">
+                      <tr><td colspan="6" class="text-center">Nenhuma manutenção programada</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Vereadores -->
+          <section id="vereadores" class="content-section d-none">
+            <h2 class="h4 mb-3 section-title">Vereadores</h2>
+            <div class="card mb-4">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Lista de Vereadores</span>
+                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#vereadorModal"><i class="fas fa-plus me-1"></i> Novo Vereador</button>
+              </div>
+              <div class="card-body">
+                <div class="table-responsive">
+                  <table class="table table-striped">
+                    <thead>
+                      <tr>
+                        <th>Nome</th>
+                        <th>Partido</th>
+                        <th>Telefone</th>
+                        <th>Email</th>
+                        <th>Demandas</th>
+                        <th>Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="vereadoresTableBody">
+                      <tr><td colspan="6" class="text-center">Carregando...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            
+            <div class="card">
+              <div class="card-header">Demandas por Vereador</div>
+              <div class="card-body">
+                <canvas id="vereadorChartGeral"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <!-- Coordenadores -->
+          <section id="coordenadores" class="content-section d-none">
+            <h2 class="h4 mb-3 section-title">Coordenadores</h2>
+            <div class="card">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Lista de Coordenadores</span>
+                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#coordenadorModal"><i class="fas fa-plus me-1"></i> Novo Coordenador</button>
+              </div>
+              <div class="card-body">
+                <div class="table-responsive">
+                  <table class="table table-striped">
+                    <thead>
+                      <tr>
+                        <th>Nome</th>
+                        <th>Área</th>
+                        <th>Telefone</th>
+                        <th>Email</th>
+                        <th>Equipes</th>
+                        <th>Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="coordenadoresTableBody">
+                      <tr><td colspan="6" class="text-center">Carregando...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Configurações -->
+  <div class="modal fade" id="configModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Configurações do Sistema</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form>
+            <div class="mb-3">
+              <label class="form-label">Tema</label>
+              <select class="form-select">
+                <option>Claro</option>
+                <option>Escuro</option>
+                <option>Automático</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Notificações</label>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" checked>
+                <label class="form-check-label">Ativar notificações</label>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Itens por página</label>
+              <input type="number" class="form-control" value="10">
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+          <button type="button" class="btn btn-primary">Salvar Configurações</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para Eventos -->
+  <div class="modal fade" id="eventModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Novo Evento</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="eventForm">
+            <div class="mb-3">
+              <label class="form-label">Título do Evento</label>
+              <input type="text" class="form-control" id="eventTitle" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Data de Início</label>
+              <input type="datetime-local" class="form-control" id="eventStart" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Data de Término</label>
+              <input type="datetime-local" class="form-control" id="eventEnd" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Descrição</label>
+              <textarea class="form-control" id="eventDescription" rows="3"></textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Cor do Evento</label>
+              <select class="form-select" id="eventColor">
+                <option value="#3788d8" selected>Azul</option>
+                <option value="#d83737">Vermelho</option>
+                <option value="#37d84a">Verde</option>
+                <option value="#d8c837">Amarelo</option>
+                <option value="#9c37d8">Roxo</option>
+              </select>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="salvarEvento()">Salvar Evento</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para Visualizar Demanda -->
+  <div class="modal fade" id="viewDemandaModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Detalhes da Demanda</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="demandaDetails">
+          <!-- Conteúdo será preenchido via JavaScript -->
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+          <button type="button" class="btn btn-primary" onclick="imprimirOrdemServico()"><i class="fas fa-print me-1"></i> Imprimir OS</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para Visualizar Imagem -->
+  <div class="modal fade image-modal" id="imageModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Visualizar Imagem</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center">
+          <img id="modalImage" src="" class="img-fluid" style="max-height: 70vh;">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Área para impressão da Ordem de Serviço (oculta) -->
+  <div id="os-print" class="d-none">
+    <div class="container mt-4">
+      <div class="row">
+        <div class="col-12 text-center mb-4">
+          <h3>Prefeitura Municipal de Palhoça</h3>
+          <h4>Secretaria de Serviços Públicos - SESP</h4>
+          <h5 class="mt-3">ORDEM DE SERVIÇO</h5>
+          <hr>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-12">
+          <div class="mb-3">
+            <strong>Nº OS: </strong><span id="os-numero"></span>
+          </div>
+          <div class="mb-3">
+            <strong>Data: </strong><span id="os-data"></span>
+          </div>
+          <div class="mb-3">
+            <strong>Solicitante: </strong><span id="os-solicitante"></span>
+          </div>
+          <div class="mb-3">
+            <strong>Bairro: </strong><span id="os-bairro"></span>
+          </div>
+          <div class="mb-3">
+            <strong>Descrição do Serviço: </strong>
+            <p id="os-descricao" class="mt-2"></p>
+          </div>
+          <div class="mb-3">
+            <strong>Prioridade: </strong><span id="os-prioridade"></span>
+          </div>
+          <div class="mb-3">
+            <strong>Equipe Designada: </strong><span id="os-equipe"></span>
+          </div>
+          <div class="mb-3">
+            <strong>Equipamento: </strong><span id="os-equipamento"></span>
+          </div>
+          <div class="mb-3">
+            <strong>Coordenador Responsável: </strong><span id="os-coordenador"></span>
+          </div>
+          <div class="mb-3">
+            <strong>Data Prevista para Execução: </strong><span id="os-data-execucao"></span>
+          </div>
+          <hr>
+          <div class="row mt-4">
+            <div class="col-6 text-center">
+              <p>_________________________________</p>
+              <p>Coordenador</p>
+            </div>
+            <div class="col-6 text-center">
+              <p>_________________________________</p>
+              <p>Responsável pela Execução</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/locales/pt-br.js"></script>
+  
+  <script>
+    // Dados iniciais para demonstração
+    let demandas = JSON.parse(localStorage.getItem('demandas')) || [
+      {id: 1, data: '2023-10-15', tipo: 'Manutenção', bairro: 'Centro', descricao: 'Reparo na iluminação pública', prioridade: 'Alta', status: 'Pendente', equipe: 'Equipe 1', coordenador: 'Carlos Souza', vereador: 'João Silva', solicitante: 'Secretaria de Obras', equipamento: 'Caminhão Truck', anexos: []},
+      {id: 2, data: '2023-10-16', tipo: 'Reparo', bairro: 'Ponte do Imaruim', descricao: 'Conserto de buraco na via', prioridade: 'Urgente', status: 'Andamento', equipe: 'Equipe 2', coordenador: 'Ana Costa', vereador: 'Maria Santos', solicitante: 'Departamento de Trânsito', equipamento: 'Retroescavadeira', anexos: []},
+      {id: 3, data: '2023-10-10', tipo: 'Limpeza', bairro: 'Jardim Eldorado', descricao: 'Limpeza de área pública', prioridade: 'Média', status: 'Concluído', equipe: 'Equipe 3', coordenador: 'Marcos Oliveira', vereador: '', solicitante: 'Administração Regional', equipamento: 'Caminhão de Carroceria', anexos: []},
+      {id: 4, data: '2023-10-17', tipo: 'Instalação', bairro: 'Passa Vinte', descricao: 'Instalação de nova iluminação', prioridade: 'Alta', status: 'Pendente', equipe: 'Equipe 1', coordenador: 'Carlos Souza', vereador: 'Pedro Alves', solicitante: 'Secretaria de Obras', equipamento: 'Caminhão Prancha', anexos: []}
+    ];
+    
+    let demandasExecucao = JSON.parse(localStorage.getItem('demandasExecucao')) || [];
+    
+    let eventos = JSON.parse(localStorage.getItem('eventos')) || [
+      {id: 1, title: 'Reunião com Vereadores', start: '2023-10-20T10:00:00', end: '2023-10-20T12:00:00', description: 'Reunião mensal com vereadores para alinhamento de demandas', color: '#3788d8'},
+      {id: 2, title: 'Manutenção Preventiva', start: '2023-10-22T14:00:00', end: '2023-10-22T17:00:00', description: 'Manutenção preventiva dos veículos da frota', color: '#37d84a'},
+      {id: 3, title: 'Entrega de Equipamentos', start: '2023-10-25T09:00:00', end: '2023-10-25T10:00:00', description: 'Entrega de novos equipamentos para a equipe 2', color: '#9c37d8'}
+    ];
+    
+    let veiculos = JSON.parse(localStorage.getItem('veiculos')) || [
+      {placa: 'ABC1234', modelo: 'Fiat Toro', tipo: 'Caminhonete', status: 'Disponível', ultimaManutencao: '2023-09-15'},
+      {placa: 'DEF5678', modelo: 'VW Amarok', tipo: 'Caminhonete', status: 'Em uso', ultimaManutencao: '2023-08-20'},
+      {placa: 'GHI9012', modelo: 'Ford F4000', tipo: 'Caminhão', status: 'Manutenção', ultimaManutencao: '2023-10-05'}
+    ];
+    
+    let vereadores = JSON.parse(localStorage.getItem('vereadores')) || [
+      {id: 1, nome: 'João Silva', partido: 'ABC', telefone: '(48) 99999-1111', email: 'joao@example.com', demandas: 5, concluidas: 3},
+      {id: 2, nome: 'Maria Santos', partido: 'DEF', telefone: '(48) 99999-2222', email: 'maria@example.com', demandas: 3, concluidas: 2},
+      {id: 3, nome: 'Pedro Alves', partido: 'GHI', telefone: '(48) 99999-3333', email: 'pedro@example.com', demandas: 2, concluidas: 1}
+    ];
+    
+    let coordenadores = JSON.parse(localStorage.getItem('coordenadores')) || [
+      {id: 1, nome: 'Carlos Souza', area: 'Infraestrutura', telefone: '(48) 98888-1111', email: 'carlos@example.com', equipes: 'Equipe 1', demandas: 8, concluidas: 5},
+      {id: 2, nome: 'Ana Costa', area: 'Serviços Urbanos', telefone: '(48) 98888-2222', email: 'ana@example.com', equipes: 'Equipe 2', demandas: 6, concluidas: 4},
+      {id: 3, nome: 'Marcos Oliveira', area: 'Manutenção', telefone: '(48) 98888-3333', email: 'marcos@example.com', equipes: 'Equipe 3', demandas: 4, concluidas: 3}
+    ];
+    
+    // Variável para armazenar a demanda selecionada
+    let selectedDemanda = null;
+    let calendar = null;
+    
+    // Salvar dados iniciais no localStorage
+    function salvarDados() {
+      localStorage.setItem('demandas', JSON.stringify(demandas));
+      localStorage.setItem('demandasExecucao', JSON.stringify(demandasExecucao));
+      localStorage.setItem('eventos', JSON.stringify(eventos));
+      localStorage.setItem('veiculos', JSON.stringify(veiculos));
+      localStorage.setItem('vereadores', JSON.stringify(vereadores));
+      localStorage.setItem('coordenadores', JSON.stringify(coordenadores));
+    }
+    
+    // Inicializar a aplicação
+    document.addEventListener('DOMContentLoaded', function() {
+      // Inicializar calendário
+      var calendarEl = document.getElementById('calendar');
+      calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        locale: 'pt-br',
+        events: eventos.map(event => ({
+          id: event.id,
+          title: event.title,
+          start: event.start,
+          end: event.end,
+          color: event.color,
+          extendedProps: {
+            description: event.description
+          }
+        })),
+        headerToolbar: {
+          left: 'prev,next today',
+          center: 'title',
+          right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
+        },
+        eventClick: function(info) {
+          visualizarEvento(info.event);
+        },
+        datesSet: function(info) {
+          document.getElementById('calendar-title').textContent = info.view.title;
+        }
+      });
+      calendar.render();
+      
+      // Configurar preview de imagens
+      document.getElementById('anexos').addEventListener('change', function(e) {
+        previewImages(e.target.files);
+      });
+      
+      // Atualizar dados iniciais
+      atualizarDashboard();
+      carregarDemandas();
+      carregarVeiculos();
+      carregarVereadores();
+      carregarCoordenadores();
+      carregarDemandasExecucao();
+      
+      // Configurar formulários
+      document.getElementById('loginForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        fazerLogin();
+      });
+      
+      document.getElementById('demandaForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        salvarDemanda();
+      });
+      
+      document.getElementById('execucaoForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        registrarAtividade();
+      });
+      
+      document.getElementById('logoutBtn').addEventListener('click', function() {
+        fazerLogout();
+      });
+      
+      // Inicializar selects de relatório
+      atualizarFiltroRelatorio();
+    });
+    
+    // Função de login
+    function fazerLogin() {
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      
+      // Simulação de autenticação
+      if (username === 'admin' && password === 'admin') {
+        document.getElementById('loginScreen').classList.add('d-none');
+        document.getElementById('appScreen').classList.remove('d-none');
+        document.getElementById('userName').textContent = 'Administrador';
+      } else {
+        alert('Usuário ou senha incorretos! Use admin/admin para demonstrar.');
+      }
+    }
+    
+    // Função de logout
+    function fazerLogout() {
+      document.getElementById('loginScreen').classList.remove('d-none');
+      document.getElementById('appScreen').classList.add('d-none');
+      document.getElementById('username').value = '';
+      document.getElementById('password').value = '';
+    }
+    
+    // Navegação entre seções
+    function showSection(sectionId) {
+      document.querySelectorAll('.content-section').forEach(section => {
+        section.classList.add('d-none');
+      });
+      document.getElementById(sectionId).classList.remove('d-none');
+      
+      // Atualizar links ativos na sidebar
+      document.querySelectorAll('.sidebar .nav-link').forEach(link => {
+        link.classList.remove('active');
+      });
+      document.querySelector(`.sidebar a[href="#${sectionId}"]`).classList.add('active');
+      
+      // Atualizar dados específicos da seção
+      if (sectionId === 'dashboard') {
+        atualizarDashboard();
+      } else if (sectionId === 'demandas') {
+        carregarDemandas();
+      } else if (sectionId === 'execucao') {
+        carregarDemandasExecucao();
+      } else if (sectionId === 'relatorios') {
+        atualizarFiltroRelatorio();
+      }
+    }
+    
+    // Atualizar dashboard com KPIs e gráficos
+    function atualizarDashboard() {
+      // Atualizar KPIs
+      document.getElementById('kpi-total').textContent = demandas.length;
+      document.getElementById('kpi-pendentes').textContent = demandas.filter(d => d.status === 'Pendente').length;
+      document.getElementById('kpi-andamento').textContent = demandas.filter(d => d.status === 'Andamento').length;
+      document.getElementById('kpi-finalizados').textContent = demandas.filter(d => d.status === 'Concluído').length;
+      
+      // Gráfico de Prioridades
+      const prioridades = ['Baixa', 'Média', 'Alta', 'Urgente'];
+      const prioridadesData = prioridades.map(p => demandas.filter(d => d.prioridade === p).length);
+      
+      new Chart(document.getElementById('chartPrioridade'), {
+        type: 'doughnut',
+        data: {
+          labels: prioridades,
+          datasets: [{
+            data: prioridadesData,
+            backgroundColor: ['#27ae60', '#f39c12', '#e74c3c', '#c0392b']
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+      
+      // Gráfico de Status
+      const status = ['Pendente', 'Andamento', 'Concluído'];
+      const statusData = status.map(s => demandas.filter(d => d.status === s).length);
+      
+      new Chart(document.getElementById('chartStatus'), {
+        type: 'pie',
+        data: {
+          labels: status,
+          datasets: [{
+            data: statusData,
+            backgroundColor: ['#f39c12', '#3498db', '#27ae60']
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+    }
+    
+    // Preview de imagens
+    function previewImages(files) {
+      const previewContainer = document.getElementById('preview-container');
+      const imagePreview = document.getElementById('image-preview');
+      
+      if (files.length === 0) {
+        previewContainer.style.display = 'none';
+        imagePreview.innerHTML = '';
+        return;
+      }
+      
+      previewContainer.style.display = 'block';
+      imagePreview.innerHTML = '';
+      
+      Array.from(files).forEach(file => {
+        if (file.type.match('image.*')) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            img.className = 'anexo-thumbnail';
+            img.title = file.name;
+            imagePreview.appendChild(img);
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+    }
+    
+    // Carregar demandas na tabela
+    function carregarDemandas() {
+      const tbody = document.getElementById('demandasTableBody');
+      tbody.innerHTML = '';
+      
+      if (demandas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center">Nenhuma demanda cadastrada</td></tr>';
+        return;
+      }
+      
+      demandas.forEach(demanda => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${demanda.id}</td>
+          <td>${formatarData(demanda.data)}</td>
+          <td>${demanda.tipo}</td>
+          <td>${demanda.bairro}</td>
+          <td>${demanda.descricao}</td>
+          <td>${demanda.equipe}</td>
+          <td>${demanda.equipamento ? `<span class="equipamento-badge">${demanda.equipamento}</span>` : 'Nenhum'}</td>
+          <td><span class="badge badge-status badge-${getStatusClass(demanda.status)}">${demanda.status}</span></td>
+          <td>
+            <div class="btn-group btn-group-sm" role="group">
+              <button class="btn btn-info" title="Visualizar" onclick="visualizarDemanda(${demanda.id})"><i class="fas fa-eye"></i></button>
+              <button class="btn btn-warning" title="Editar" onclick="editarDemanda(${demanda.id})"><i class="fas fa-edit"></i></button>
+              <button class="btn btn-primary" title="Imprimir OS" onclick="prepararImpressaoOS(${demanda.id})"><i class="fas fa-print"></i></button>
+              <button class="btn btn-success" title="Enviar para Execução" onclick="enviarParaExecucao(${demanda.id})"><i class="fas fa-paper-plane"></i></button>
+              <button class="btn btn-danger" title="Excluir" onclick="excluirDemanda(${demanda.id})"><i class="fas fa-trash"></i></button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+    
+    // Carregar demandas em execução
+    function carregarDemandasExecucao() {
+      const tbody = document.getElementById('execucaoTableBody');
+      tbody.innerHTML = '';
+      
+      if (demandasExecucao.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center">Nenhuma demanda em execução</td></tr>';
+        return;
+      }
+      
+      demandasExecucao.forEach(demanda => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${demanda.id}</td>
+          <td>${formatarData(demanda.data)}</td>
+          <td>${demanda.tipo}</td>
+          <td>${demanda.bairro}</td>
+          <td>${demanda.descricao}</td>
+          <td>${demanda.equipe}</td>
+          <td>${demanda.equipamento ? `<span class="equipamento-badge">${demanda.equipamento}</span>` : 'Nenhum'}</td>
+          <td><span class="badge badge-status badge-${getStatusClass(demanda.status)}">${demanda.status}</span></td>
+          <td>
+            <button class="btn btn-sm btn-info" title="Visualizar" onclick="visualizarDemanda(${demanda.id})"><i class="fas fa-eye"></i></button>
+            <button class="btn btn-sm btn-primary" title="Imprimir OS" onclick="prepararImpressaoOS(${demanda.id})"><i class="fas fa-print"></i></button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      
+      // Atualizar select de demandas no formulário de execução
+      const select = document.getElementById('demandaExecucao');
+      select.innerHTML = '<option value="">Selecione a demanda</option>';
+      demandasExecucao.forEach(demanda => {
+        const option = document.createElement('option');
+        option.value = demanda.id;
+        option.textContent = `#${demanda.id} - ${demanda.descricao.substring(0, 30)}...`;
+        select.appendChild(option);
+      });
+    }
+    
+    // Visualizar detalhes da demanda
+    function visualizarDemanda(id) {
+      const demanda = demandas.find(d => d.id === id) || demandasExecucao.find(d => d.id === id);
+      if (!demanda) return;
+      
+      selectedDemanda = demanda;
+      
+      const modalBody = document.getElementById('demandaDetails');
+      modalBody.innerHTML = `
+        <div class="row">
+          <div class="col-md-6">
+            <p><strong>ID:</strong> ${demanda.id}</p>
+            <p><strong>Data:</strong> ${formatarData(demanda.data)}</p>
+            <p><strong>Tipo:</strong> ${demanda.tipo}</p>
+            <p><strong>Bairro:</strong> ${demanda.bairro}</p>
+            <p><strong>Prioridade:</strong> ${demanda.prioridade}</p>
+          </div>
+          <div class="col-md-6">
+            <p><strong>Status:</strong> <span class="badge badge-${getStatusClass(demanda.status)}">${demanda.status}</span></p>
+            <p><strong>Equipe:</strong> ${demanda.equipe}</p>
+            <p><strong>Equipamento:</strong> ${demanda.equipamento || 'Não informado'}</p>
+            <p><strong>Coordenador:</strong> ${demanda.coordenador}</p>
+            <p><strong>Vereador:</strong> ${demanda.vereador || 'Não informado'}</p>
+            <p><strong>Solicitante:</strong> ${demanda.solicitante || 'Não informado'}</p>
+          </div>
+        </div>
+        <div class="row mt-3">
+          <div class="col-12">
+            <p><strong>Descrição:</strong></p>
+            <p>${demanda.descricao}</p>
+          </div>
+        </div>
+        ${demanda.anexos && demanda.anexos.length > 0 ? `
+        <div class="row mt-3">
+          <div class="col-12">
+            <p><strong>Anexos:</strong></p>
+            <div class="d-flex flex-wrap">
+              ${demanda.anexos.map(anexo => `
+                <img src="${anexo}" class="anexo-thumbnail" onclick="abrirImagem('${anexo}')">
+              `).join('')}
+            </div>
+          </div>
+        </div>
+        ` : ''}
+      `;
+      
+      // Abrir o modal
+      const modal = new bootstrap.Modal(document.getElementById('viewDemandaModal'));
+      modal.show();
+    }
+    
+    // Abrir imagem em modal
+    function abrirImagem(src) {
+      document.getElementById('modalImage').src = src;
+      const modal = new bootstrap.Modal(document.getElementById('imageModal'));
+      modal.show();
+    }
+    
+    // Preparar impressão da Ordem de Serviço
+    function prepararImpressaoOS(id) {
+      const demanda = demandas.find(d => d.id === id) || demandasExecucao.find(d => d.id === id);
+      if (!demanda) return;
+      
+      selectedDemanda = demanda;
+      
+      // Preencher os dados da OS
+      document.getElementById('os-numero').textContent = demanda.id;
+      document.getElementById('os-data').textContent = formatarData(new Date());
+      document.getElementById('os-solicitante').textContent = demanda.solicitante || 'Não informado';
+      document.getElementById('os-bairro').textContent = demanda.bairro;
+      document.getElementById('os-descricao').textContent = demanda.descricao;
+      document.getElementById('os-prioridade').textContent = demanda.prioridade;
+      document.getElementById('os-equipe').textContent = demanda.equipe;
+      document.getElementById('os-equipamento').textContent = demanda.equipamento || 'Não informado';
+      document.getElementById('os-coordenador').textContent = demanda.coordenador;
+      document.getElementById('os-data-execucao').textContent = demanda.dataExecucao ? formatarData(demanda.dataExecucao) : 'A definir';
+      
+      // Mostrar modal de visualização primeiro
+      visualizarDemanda(id);
+    }
+    
+    // Imprimir Ordem de Serviço
+    function imprimirOrdemServico() {
+      // Fechar o modal
+      const modal = bootstrap.Modal.getInstance(document.getElementById('viewDemandaModal'));
+      modal.hide();
+      
+      // Imprimir a OS
+      setTimeout(() => {
+        window.print();
+      }, 300);
+    }
+    
+    // Enviar demanda para execução
+    function enviarParaExecucao(id) {
+      const demanda = demandas.find(d => d.id === id);
+      if (!demanda) return;
+      
+      // Verificar se já está em execução
+      if (demandasExecucao.some(d => d.id === id)) {
+        alert('Esta demanda já está em execução!');
+        return;
+      }
+      
+      // Adicionar à lista de execução
+      demandasExecucao.push({...demanda});
+      salvarDados();
+      
+      // Atualizar status da demanda original
+      demanda.status = 'Andamento';
+      salvarDados();
+      
+      alert('Demanda enviada para execução com sucesso!');
+      carregarDemandas();
+      
+      // Mostrar a seção de execução
+      showSection('execucao');
+    }
+    
+    // Editar demanda
+    function editarDemanda(id) {
+      alert(`Editar demanda #${id} - Funcionalidade em desenvolvimento`);
+      // Implementar a lógica de edição aqui
+    }
+    
+    // Excluir demanda
+    function excluirDemanda(id) {
+      if (!confirm('Tem certeza que deseja excluir esta demanda?')) return;
+      
+      // Remover da lista de demandas
+      demandas = demandas.filter(d => d.id !== id);
+      
+      // Remover da lista de execução se estiver lá
+      demandasExecucao = demandasExecucao.filter(d => d.id !== id);
+      
+      salvarDados();
+      carregarDemandas();
+      carregarDemandasExecucao();
+      atualizarDashboard();
+      
+      alert('Demanda excluída com sucesso!');
+    }
+    
+    // Salvar nova demanda
+    function salvarDemanda() {
+      const anexosInput = document.getElementById('anexos');
+      const anexosFiles = anexosInput.files;
+      const anexosBase64 = [];
+      
+      // Processar anexos se houver
+      if (anexosFiles.length > 0) {
+        const processFiles = Array.from(anexosFiles).map(file => {
+          return new Promise((resolve) => {
+            if (file.type.match('image.*')) {
+              const reader = new FileReader();
+              reader.onload = function(e) {
+                anexosBase64.push(e.target.result);
+                resolve();
+              };
+              reader.readAsDataURL(file);
+            } else {
+              resolve();
+            }
+          });
+        });
+        
+        // Esperar todos os arquivos serem processados
+        Promise.all(processFiles).then(() => {
+          finalizarSalvarDemanda(anexosBase64);
+        });
+      } else {
+        finalizarSalvarDemanda([]);
+      }
+    }
+    
+    function finalizarSalvarDemanda(anexos) {
+      const novaDemanda = {
+        id: demandas.length > 0 ? Math.max(...demandas.map(d => d.id)) + 1 : 1,
+        data: new Date().toISOString().split('T')[0],
+        tipo: document.getElementById('tipo').value,
+        bairro: document.getElementById('bairro').value,
+        descricao: document.getElementById('descricao').value,
+        prioridade: document.getElementById('prioridade').value,
+        status: 'Pendente',
+        equipe: document.getElementById('equipe').value,
+        equipamento: document.getElementById('equipamento').value,
+        coordenador: document.getElementById('coordenador').value,
+        vereador: document.getElementById('vereador').value,
+        solicitante: document.getElementById('solicitante').value,
+        dataExecucao: document.getElementById('dataExecucao').value,
+        anexos: anexos
+      };
+      
+      demandas.push(novaDemanda);
+      salvarDados();
+      
+      alert('Demanda cadastrada com sucesso!');
+      document.getElementById('demandaForm').reset();
+      document.getElementById('preview-container').style.display = 'none';
+      document.getElementById('image-preview').innerHTML = '';
+      showSection('demandas');
+    }
+    
+    // Registrar atividade de execução
+    function registrarAtividade() {
+      const demandaId = document.getElementById('demandaExecucao').value;
+      if (!demandaId) {
+        alert('Selecione uma demanda!');
+        return;
+      }
+      
+      const demanda = demandasExecucao.find(d => d.id === parseInt(demandaId));
+      if (!demanda) return;
+      
+      const status = document.getElementById('statusExecucao').value;
+      const atividades = document.getElementById('atividades').value;
+      
+      // Atualizar status da demanda
+      demanda.status = status;
+      
+      // Se concluído, mover de volta para demandas com status atualizado
+      if (status === 'Concluído') {
+        const demandaOriginal = demandas.find(d => d.id === demanda.id);
+        if (demandaOriginal) {
+          demandaOriginal.status = 'Concluído';
+        }
+        demandasExecucao = demandasExecucao.filter(d => d.id !== demanda.id);
+      }
+      
+      salvarDados();
+      carregarDemandasExecucao();
+      document.getElementById('execucaoForm').reset();
+      
+      alert('Atividade registrada com sucesso!');
+    }
+    
+    // Funções da Agenda
+    function changeView(view) {
+      calendar.changeView(view);
+    }
+    
+    function salvarEvento() {
+      const title = document.getElementById('eventTitle').value;
+      const start = document.getElementById('eventStart').value;
+      const end = document.getElementById('eventEnd').value;
+      const description = document.getElementById('eventDescription').value;
+      const color = document.getElementById('eventColor').value;
+      
+      if (!title || !start || !end) {
+        alert('Preencha todos os campos obrigatórios!');
+        return;
+      }
+      
+      const novoEvento = {
+        id: eventos.length > 0 ? Math.max(...eventos.map(e => e.id)) + 1 : 1,
+        title: title,
+        start: start,
+        end: end,
+        description: description,
+        color: color
+      };
+      
+      eventos.push(novoEvento);
+      salvarDados();
+      
+      calendar.addEvent({
+        id: novoEvento.id,
+        title: novoEvento.title,
+        start: novoEvento.start,
+        end: novoEvento.end,
+        color: novoEvento.color,
+        extendedProps: {
+          description: novoEvento.description
+        }
+      });
+      
+      // Fechar o modal
+      bootstrap.Modal.getInstance(document.getElementById('eventModal')).hide();
+      document.getElementById('eventForm').reset();
+      
+      alert('Evento salvo com sucesso!');
+    }
+    
+    function visualizarEvento(event) {
+      alert(`Evento: ${event.title}\nInício: ${formatarDataHora(event.start)}\nTérmino: ${event.end ? formatarDataHora(event.end) : 'Não definido'}\nDescrição: ${event.extendedProps.description || 'Nenhuma'}`);
+    }
+    
+    // Funções de Relatório
+    function mudarTipoRelatorio() {
+      const tipo = document.getElementById('tipoRelatorio').value;
+      
+      document.getElementById('relatorioGeral').style.display = tipo === 'geral' ? 'flex' : 'none';
+      document.getElementById('relatorioVereadores').style.display = tipo === 'vereadores' ? 'block' : 'none';
+      document.getElementById('relatorioCoordenadores').style.display = tipo === 'coordenadores' ? 'block' : 'none';
+      
+      atualizarFiltroRelatorio();
+    }
+    
+    function atualizarFiltroRelatorio() {
+      const tipo = document.getElementById('tipoRelatorio').value;
+      const filtroSelect = document.getElementById('filtroRelatorio');
+      const labelFiltro = document.getElementById('labelFiltroRelatorio');
+      
+      filtroSelect.innerHTML = '';
+      
+      if (tipo === 'geral') {
+        labelFiltro.textContent = 'Filtro';
+        filtroSelect.innerHTML = `
+          <option value="todos">Todos</option>
+          <option value="Pendente">Pendentes</option>
+          <option value="Andamento">Em Andamento</option>
+          <option value="Concluído">Concluídos</option>
+        `;
+      } else if (tipo === 'vereadores') {
+        labelFiltro.textContent = 'Vereador';
+        filtroSelect.innerHTML = '<option value="todos">Todos</option>';
+        vereadores.forEach(vereador => {
+          filtroSelect.innerHTML += `<option value="${vereador.id}">${vereador.nome}</option>`;
+        });
+      } else if (tipo === 'coordenadores') {
+        labelFiltro.textContent = 'Coordenador';
+        filtroSelect.innerHTML = '<option value="todos">Todos</option>';
+        coordenadores.forEach(coordenador => {
+          filtroSelect.innerHTML += `<option value="${coordenador.id}">${coordenador.nome}</option>`;
+        });
+      }
+    }
+    
+    function gerarRelatorio() {
+      const tipo = document.getElementById('tipoRelatorio').value;
+      const filtro = document.getElementById('filtroRelatorio').value;
+      
+      if (tipo === 'geral') {
+        gerarRelatorioGeral(filtro);
+      } else if (tipo === 'vereadores') {
+        gerarRelatorioVereadores(filtro);
+      } else if (tipo === 'coordenadores') {
+        gerarRelatorioCoordenadores(filtro);
+      }
+    }
+    
+    function gerarRelatorioGeral(filtro) {
+      let demandasFiltradas = demandas;
+      
+      if (filtro !== 'todos') {
+        demandasFiltradas = demandas.filter(d => d.status === filtro);
+      }
+      
+      // Atualizar tabela
+      const tbody = document.getElementById('relatorioTableBody');
+      tbody.innerHTML = '';
+      
+      if (demandasFiltradas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center">Nenhuma demanda encontrada</td></tr>';
+        return;
+      }
+      
+      demandasFiltradas.forEach(demanda => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${demanda.id}</td>
+          <td>${formatarData(demanda.data)}</td>
+          <td>${demanda.tipo}</td>
+          <td>${demanda.bairro}</td>
+          <td>${demanda.descricao}</td>
+          <td><span class="badge badge-status badge-${getStatusClass(demanda.status)}">${demanda.status}</span></td>
+          <td>${demanda.vereador || 'Nenhum'}</td>
+          <td>${demanda.coordenador}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      
+      // Atualizar gráficos
+      const prioridades = ['Baixa', 'Média', 'Alta', 'Urgente'];
+      const prioridadesData = prioridades.map(p => demandasFiltradas.filter(d => d.prioridade === p).length);
+      
+      new Chart(document.getElementById('relatorioPrioridade'), {
+        type: 'bar',
+        data: {
+          labels: prioridades,
+          datasets: [{
+            label: 'Quantidade',
+            data: prioridadesData,
+            backgroundColor: ['#27ae60', '#f39c12', '#e74c3c', '#c0392b']
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              display: false
+            }
+          }
+        }
+      });
+      
+      const status = ['Pendente', 'Andamento', 'Concluído'];
+      const statusData = status.map(s => demandasFiltradas.filter(d => d.status === s).length);
+      
+      new Chart(document.getElementById('relatorioStatus'), {
+        type: 'bar',
+        data: {
+          labels: status,
+          datasets: [{
+            label: 'Quantidade',
+            data: statusData,
+            backgroundColor: ['#f39c12', '#3498db', '#27ae60']
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              display: false
+            }
+          }
+        }
+      });
+    }
+    
+    function gerarRelatorioVereadores(filtro) {
+      let vereadoresFiltrados = vereadores;
+      
+      if (filtro !== 'todos') {
+        vereadoresFiltrados = vereadores.filter(v => v.id == filtro);
+      }
+      
+      // Atualizar gráfico
+      new Chart(document.getElementById('vereadorChart'), {
+        type: 'bar',
+        data: {
+          labels: vereadoresFiltrados.map(v => v.nome),
+          datasets: [
+            {
+              label: 'Total de Demandas',
+              data: vereadoresFiltrados.map(v => v.demandas),
+              backgroundColor: '#3498db'
+            },
+            {
+              label: 'Demandas Concluídas',
+              data: vereadoresFiltrados.map(v => v.concluidas),
+              backgroundColor: '#27ae60'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+      
+      // Atualizar tabela
+      const tbody = document.getElementById('relatorioTableBody');
+      tbody.innerHTML = '';
+      
+      if (vereadoresFiltrados.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center">Nenhum vereador encontrado</td></tr>';
+        return;
+      }
+      
+      vereadoresFiltrados.forEach(vereador => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td colspan="2"><strong>${vereador.nome}</strong></td>
+          <td>${vereador.partido}</td>
+          <td>${vereador.telefone}</td>
+          <td>${vereador.email}</td>
+          <td>${vereador.demandas}</td>
+          <td>${vereador.concluidas}</td>
+          <td>${((vereador.concluidas / vereador.demandas) * 100).toFixed(1)}%</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+    
+    function gerarRelatorioCoordenadores(filtro) {
+      let coordenadoresFiltrados = coordenadores;
+      
+      if (filtro !== 'todos') {
+        coordenadoresFiltrados = coordenadores.filter(c => c.id == filtro);
+      }
+      
+      // Atualizar gráfico
+      new Chart(document.getElementById('coordenadorChart'), {
+        type: 'bar',
+        data: {
+          labels: coordenadoresFiltrados.map(c => c.nome),
+          datasets: [
+            {
+              label: 'Total de Demandas',
+              data: coordenadoresFiltrados.map(c => c.demandas),
+              backgroundColor: '#3498db'
+            },
+            {
+              label: 'Demandas Concluídas',
+              data: coordenadoresFiltrados.map(c => c.concluidas),
+              backgroundColor: '#27ae60'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+      
+      // Atualizar tabela
+      const tbody = document.getElementById('relatorioTableBody');
+      tbody.innerHTML = '';
+      
+      if (coordenadoresFiltrados.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center">Nenhum coordenador encontrado</td></tr>';
+        return;
+      }
+      
+      coordenadoresFiltrados.forEach(coordenador => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td colspan="2"><strong>${coordenador.nome}</strong></td>
+          <td>${coordenador.area}</td>
+          <td>${coordenador.telefone}</td>
+          <td>${coordenador.email}</td>
+          <td>${coordenador.demandas}</td>
+          <td>${coordenador.concluidas}</td>
+          <td>${((coordenador.concluidas / coordenador.demandas) * 100).toFixed(1)}%</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+    
+    function exportarRelatorio() {
+      alert('Exportando relatório...');
+      // Em uma implementação real, aqui seria gerado um PDF ou Excel
+    }
+    
+    // Carregar veículos
+    function carregarVeiculos() {
+      const tbody = document.getElementById('frotaTableBody');
+      tbody.innerHTML = '';
+      
+      veiculos.forEach(veiculo => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${veiculo.placa}</td>
+          <td>${veiculo.modelo}</td>
+          <td>${veiculo.tipo}</td>
+          <td>${veiculo.status}</td>
+          <td>${formatarData(veiculo.ultimaManutencao)}</td>
+          <td>
+            <button class="btn btn-sm btn-info btn-action me-1" title="Editar"><i class="fas fa-edit"></i></button>
+            <button class="btn btn-sm btn-danger btn-action" title="Excluir"><i class="fas fa-trash"></i></button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+    
+    // Carregar vereadores
+    function carregarVereadores() {
+      const tbody = document.getElementById('vereadoresTableBody');
+      tbody.innerHTML = '';
+      
+      vereadores.forEach(vereador => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${vereador.nome}</td>
+          <td>${vereador.partido}</td>
+          <td>${vereador.telefone}</td>
+          <td>${vereador.email}</td>
+          <td>${vereador.demandas}</td>
+          <td>
+            <button class="btn btn-sm btn-info btn-action me-1" title="Editar"><i class="fas fa-edit"></i></button>
+            <button class="btn btn-sm btn-danger btn-action" title="Excluir"><i class="fas fa-trash"></i></button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      
+      // Gráfico de demandas por vereador
+      new Chart(document.getElementById('vereadorChartGeral'), {
+        type: 'bar',
+        data: {
+          labels: vereadores.map(v => v.nome),
+          datasets: [
+            {
+              label: 'Total de Demandas',
+              data: vereadores.map(v => v.demandas),
+              backgroundColor: '#3498db'
+            },
+            {
+              label: 'Demandas Concluídas',
+              data: vereadores.map(v => v.concluidas),
+              backgroundColor: '#27ae60'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+    }
+    
+    // Carregar coordenadores
+    function carregarCoordenadores() {
+      const tbody = document.getElementById('coordenadoresTableBody');
+      tbody.innerHTML = '';
+      
+      coordenadores.forEach(coordenador => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${coordenador.nome}</td>
+          <td>${coordenador.area}</td>
+          <td>${coordenador.telefone}</td>
+          <td>${coordenador.email}</td>
+          <td>${coordenador.equipes}</td>
+          <td>
+            <button class="btn btn-sm btn-info btn-action me-1" title="Editar"><i class="fas fa-edit"></i></button>
+            <button class="btn btn-sm btn-danger btn-action" title="Excluir"><i class="fas fa-trash"></i></button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+    
+    // Funções utilitárias
+    function formatarData(data) {
+      if (!data) return 'Não definida';
+      return new Date(data).toLocaleDateString('pt-BR');
+    }
+    
+    function formatarDataHora(dataHora) {
+      if (!dataHora) return 'Não definida';
+      return new Date(dataHora).toLocaleString('pt-BR');
+    }
+    
+    function getStatusClass(status) {
+      switch(status) {
+        case 'Pendente': return 'pendente';
+        case 'Andamento': return 'andamento';
+        case 'Concluído': return 'concluido';
+        default: return '';
+      }
+    }
+    
+    // Aplicar filtros na tabela de demandas
+    function applyFilters() {
+      // Implementar lógica de filtragem
+      alert('Filtros aplicados!');
+    }
+    
+    function clearFilters() {
+      document.getElementById('filterStatus').value = '';
+      document.getElementById('filterTipo').value = '';
+      document.getElementById('filterBairro').value = '';
+      document.getElementById('filterVereador').value = '';
+      document.getElementById('filterEquipe').value = '';
+      document.getElementById('filterCoordenador').value = '';
+      carregarDemandas();
+    }
+  </script>
+</body>
+</html>
